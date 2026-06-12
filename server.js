@@ -55,9 +55,12 @@ function sanitizeMessages(raw) {
 
 /** POST /api/chat — 인터뷰 대화 한 턴을 SSE로 스트리밍 */
 async function handleChat(req, res) {
-  let messages;
+  let messages, memory;
   try {
-    messages = sanitizeMessages(JSON.parse(await readBody(req)).messages);
+    const body = JSON.parse(await readBody(req));
+    messages = sanitizeMessages(body.messages);
+    // 사용자가 동의해 브라우저에서 보낸 과거 세션 요약 (선택)
+    memory = typeof body.memory === "string" ? body.memory.slice(0, 8000) : null;
   } catch (err) {
     return sendJson(res, 400, { error: err.message });
   }
@@ -73,9 +76,13 @@ async function handleChat(req, res) {
       model: MODEL,
       max_tokens: 8192,
       thinking: { type: "adaptive" },
-      // 고정 시스템 프롬프트 — cache_control로 요청 간 프롬프트 캐시 적중
+      // 고정 시스템 프롬프트 — cache_control로 요청 간 프롬프트 캐시 적중.
+      // 사용자별 기억은 캐시 브레이크포인트 '뒤'에 붙여 캐시를 깨지 않는다.
       system: [
-        { type: "text", text: INTERVIEWER_SYSTEM, cache_control: { type: "ephemeral" } }
+        { type: "text", text: INTERVIEWER_SYSTEM, cache_control: { type: "ephemeral" } },
+        ...(memory
+          ? [{ type: "text", text: `<이전 세션 기억>\n${memory}\n</이전 세션 기억>` }]
+          : [])
       ],
       messages
     });

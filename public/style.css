@@ -115,6 +115,25 @@ body {
   cursor: pointer;
   font-family: inherit;
 }
+.memory-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  padding: 0.2rem 0.1rem;
+}
+.memory-toggle input { accent-color: var(--accent); }
+.memory-hint {
+  flex-basis: 100%;
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+  opacity: 0.75;
+  padding-left: 1.45rem;
+}
+
 .ethics {
   font-size: 0.75rem;
   color: var(--ink-soft);
@@ -282,6 +301,74 @@ body {
   vertical-align: top;
 }
 .report th { color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
+
+/* ── 회고 칩 ────────────────────────────── */
+.retro-chip {
+  align-self: flex-start;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 99px;
+  padding: 0.5rem 1.1rem;
+  font-size: 0.88rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+.retro-chip:hover { background: var(--accent); color: #fff; }
+
+/* ── 자기예측 슬라이더 ──────────────────── */
+.predict-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.8rem;
+}
+.predict-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.predict-value {
+  min-width: 3.2rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-weight: 600;
+}
+.predict-save {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ── 기록 뷰 ────────────────────────────── */
+.archive-entry b { display: block; margin-bottom: 0.4rem; }
+.outcome-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+  font-size: 0.9rem;
+}
+.outcome-btn {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 8px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+.outcome-btn.done { border-color: var(--accent); color: var(--accent); }
+.outcome-btn.missed { border-color: var(--danger); color: var(--danger); }
+.outcome-done { color: var(--accent); font-weight: 600; }
+.outcome-missed { color: var(--danger); font-weight: 600; }
+.calibration { border-color: var(--accent); }
 
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; }

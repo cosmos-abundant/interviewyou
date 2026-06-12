@@ -27,7 +27,13 @@
 
       <div class="side-foot">
         <button id="reportBtn" class="report-btn" disabled>세션 리포트 만들기</button>
+        <button id="archiveBtn" class="reset-btn">기록 보기</button>
         <button id="resetBtn" class="reset-btn">새 인터뷰 시작</button>
+        <label class="memory-toggle">
+          <input type="checkbox" id="memoryToggle" checked />
+          이전 세션 기억 사용
+          <span class="memory-hint">기억은 이 브라우저에만 저장됩니다</span>
+        </label>
         <p class="ethics">인터뷰유는 설득하지 않습니다.<br/>거울이 되어 비출 뿐입니다.</p>
       </div>
     </aside>
@@ -41,6 +47,7 @@
       </div>
 
       <div id="reportView" class="report-view" hidden></div>
+      <div id="archiveView" class="report-view" hidden></div>
 
       <form id="composer" class="composer">
         <textarea id="input" rows="1" placeholder="편하게 이야기해 주세요…" autocomplete="off"></textarea>
