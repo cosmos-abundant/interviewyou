@@ -228,6 +228,9 @@ body {
   overflow-y: auto;
   padding: 2.4rem 3rem;
 }
+.outcome-btn.obsidian { border-color: #6c5ce7; color: #6c5ce7; }
+.report-view > .obsidian { margin-left: 0.6rem; margin-bottom: 1.6rem; padding: 0.5rem 1rem; }
+
 .report-view .back {
   background: none;
   border: 1px solid var(--line);

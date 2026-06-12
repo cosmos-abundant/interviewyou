@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
 import { INTERVIEWER_SYSTEM, REPORT_SYSTEM, REPORT_SCHEMA } from "./src/prompts.js";
+import { reportToMarkdown, reportFileName } from "./src/reportMarkdown.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -145,6 +146,46 @@ async function handleReport(req, res) {
   }
 }
 
+/**
+ * POST /api/obsidian — 리포트를 옵시디언 Markdown으로 변환.
+ * OBSIDIAN_VAULT 환경변수가 설정되어 있으면 볼트에 직접 저장하고,
+ * 아니면 markdown만 돌려줘서 브라우저가 .md 파일로 다운로드하게 한다.
+ */
+async function handleObsidian(req, res) {
+  let report;
+  try {
+    report = JSON.parse(await readBody(req)).report;
+    if (!report || typeof report.title !== "string") throw new Error("report가 올바르지 않습니다");
+  } catch (err) {
+    return sendJson(res, 400, { error: err.message });
+  }
+
+  const now = new Date();
+  const markdown = reportToMarkdown(report, now);
+  let filename = reportFileName(report, now);
+
+  const vault = process.env.OBSIDIAN_VAULT;
+  if (!vault) {
+    return sendJson(res, 200, { markdown, filename, saved: null });
+  }
+
+  try {
+    const folder = path.join(vault, process.env.OBSIDIAN_FOLDER || "인터뷰유");
+    fs.mkdirSync(folder, { recursive: true });
+    let target = path.join(folder, filename);
+    if (fs.existsSync(target)) {
+      // 같은 날 같은 제목이면 시각을 붙여 덮어쓰기를 피한다
+      const t = now.toTimeString().slice(0, 8).replaceAll(":", "");
+      filename = filename.replace(/\.md$/, ` ${t}.md`);
+      target = path.join(folder, filename);
+    }
+    fs.writeFileSync(target, markdown, "utf-8");
+    sendJson(res, 200, { markdown, filename, saved: target });
+  } catch (err) {
+    sendJson(res, 500, { error: `볼트 저장 실패: ${err.message}`, markdown, filename, saved: null });
+  }
+}
+
 function describeApiError(err) {
   if (/Could not resolve authentication/i.test(err.message || "")) {
     return "API 키가 설정되지 않았습니다. ANTHROPIC_API_KEY 환경변수를 설정한 뒤 서버를 다시 시작해 주세요.";
@@ -182,6 +223,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === "POST" && req.url === "/api/chat") return await handleChat(req, res);
     if (req.method === "POST" && req.url === "/api/report") return await handleReport(req, res);
+    if (req.method === "POST" && req.url === "/api/obsidian") return await handleObsidian(req, res);
     if (req.method === "GET") return serveStatic(req, res);
     res.writeHead(405);
     res.end();

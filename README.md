@@ -52,6 +52,26 @@ Node 서버 ──► Claude API (claude-opus-4-8, adaptive thinking, SSE 스트
 - **음성 인터뷰**: Web Speech API 기반. 마이크 버튼으로 말하면 한국어 인식이 입력창에 채워지고(전송 전 수정 가능), "답변을 음성으로 듣기"를 켜면 인터뷰어의 답이 음성으로 재생된다. 미지원 브라우저에서는 버튼이 자동으로 숨겨진다.
 - **기록 내보내기/가져오기**: 계정 없이 JSON 파일로 기록을 다른 기기로 옮긴다. 가져오기는 세션 id 기준으로 병합(최신 날짜 우선)되어 중복이 생기지 않는다. 데이터 소유권은 끝까지 사용자에게 있다.
 
+## 두 가지 사용 방식
+
+### ① Claude Code 서브에이전트로 (플랜 구독으로 사용, API 키 불필요)
+
+`.claude/agents/interviewyou.md`가 자기완결형 에이전트 정의다. 이 저장소에서 Claude Code를 열고 "인터뷰유 시작해줘"라고 하면 서브에이전트가 호출되어:
+
+- AskUserQuestion으로 5단계 인터뷰를 진행하고 (옵션은 발판일 뿐, 항상 자유 입력 가능)
+- 세션이 끝나면 리포트를 **옵시디언 볼트에 Markdown으로 직접 저장**하고 (`$OBSIDIAN_VAULT/인터뷰유/`)
+- 다음에 "회고하고 싶어"라고 하면 최신 노트를 읽어 지난 행동·자기예측·하나의 질문을 점검한다.
+
+다른 프로젝트에서도 쓰려면 이 파일을 `~/.claude/agents/`로 복사하면 된다. 볼트 경로는 셸 프로필에 `export OBSIDIAN_VAULT=/path/to/vault`를 추가해 둔다.
+
+### ② 독립 웹 서비스로 (API 키 필요)
+
+아래 '실행' 참조. 리포트 뷰와 기록 뷰의 "Obsidian에 저장" 버튼이 — `OBSIDIAN_VAULT`가 설정된 경우 볼트에 직접 저장, 아니면 `.md` 파일 다운로드로 — 동작한다. 음성 출력은 브라우저 내장 TTS(Web Speech API)를 사용하므로 **추가 비용이 없다**.
+
+## 옵시디언 리포트 형식
+
+저장되는 노트는 YAML 프런트매터(`변화단계`, `심층욕구확신도`, 편향 태그 — Dataview 질의 가능), 다음 행동 체크박스(`- [ ]` — Tasks 플러그인 호환), `> [!question]` callout의 '하나의 질문'을 포함한다. 변환 로직은 `src/reportMarkdown.js`.
+
 ## 실행
 
 ```bash
@@ -66,13 +86,17 @@ npm start
 | `ANTHROPIC_API_KEY` | (필수) | Claude API 키 |
 | `PORT` | `3000` | 서버 포트 |
 | `INTERVIEWYOU_MODEL` | `claude-opus-4-8` | 사용할 모델 |
+| `OBSIDIAN_VAULT` | (없음) | 설정 시 리포트를 볼트에 직접 저장 |
+| `OBSIDIAN_FOLDER` | `인터뷰유` | 볼트 안의 저장 폴더 |
 
 ## 프로젝트 구조
 
 ```
-server.js                     # HTTP 서버: 정적 파일 + SSE 채팅 + 리포트
+.claude/agents/interviewyou.md  # Claude Code 서브에이전트 정의 (자기완결형)
+server.js                     # HTTP 서버: 정적 파일 + SSE 채팅 + 리포트 + 옵시디언 저장
 src/
   prompts.js                  # 인터뷰어 시스템 프롬프트 + 리포트 스키마 (서비스의 심장)
+  reportMarkdown.js           # 리포트 JSON → 옵시디언 Markdown 변환
   knowledge/
     biases.js                 # 오판의 심리학 — 멍거 25경향 (감지신호 + 거울질문)
     mentalModels.js           # 정신격자모델 — 8개 학문 분야의 멘탈모델

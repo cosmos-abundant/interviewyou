@@ -345,11 +345,52 @@ function el(tag, className, text) {
 }
 function pct(x) { return Math.round(x * 100) + "%"; }
 
+/** 리포트를 옵시디언으로 — 서버에 볼트가 설정돼 있으면 직접 저장, 아니면 .md 다운로드 */
+async function saveToObsidian(report, btn) {
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "저장 중…";
+  try {
+    const res = await fetch("/api/obsidian", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ report })
+    });
+    const data = await res.json();
+    if (data.saved) {
+      btn.textContent = "볼트에 저장됨 ✓";
+    } else if (data.markdown) {
+      const blob = new Blob([data.markdown], { type: "text/markdown" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = data.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      btn.textContent = ".md 다운로드됨 ✓";
+    } else {
+      throw new Error(data.error || "변환 실패");
+    }
+  } catch (err) {
+    btn.textContent = original;
+    alert("옵시디언 저장 실패: " + err.message);
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { btn.textContent = original; }, 2500);
+  }
+}
+
+function obsidianButton(report) {
+  const btn = el("button", "outcome-btn obsidian", "Obsidian에 저장");
+  btn.addEventListener("click", () => saveToObsidian(report, btn));
+  return btn;
+}
+
 function showReport(r) {
   reportViewEl.innerHTML = "";
   const back = el("button", "back", "← 대화로 돌아가기");
   back.addEventListener("click", () => showView("chat"));
   reportViewEl.appendChild(back);
+  reportViewEl.appendChild(obsidianButton(r));
 
   const root = el("div", "report");
   root.appendChild(el("h2", null, r.title));
@@ -553,6 +594,7 @@ function archiveEntry(a) {
     undo.addEventListener("click", () => setOutcome(a.id, null));
     row.appendChild(undo);
   }
+  row.appendChild(obsidianButton(r));
   sec.appendChild(row);
   return sec;
 }
