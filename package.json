@@ -1,0 +1,22 @@
+{
+  "name": "interviewyou",
+  "version": "0.1.0",
+  "description": "InterviewYou — 대화를 통해 자신을 알고, 상황을 이해하고, 더 나은 의사결정에 이르게 하는 AI 인터뷰 서비스",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cosmos-abundant/interviewyou"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.104.1"
+  }
+}

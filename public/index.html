@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인터뷰유 — 당신을 인터뷰합니다</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="side">
+      <header class="brand">
+        <h1>인터뷰<span>유</span></h1>
+        <p class="tagline">좋은 질문이 당신을 발견합니다</p>
+      </header>
+
+      <nav class="phases" aria-label="대화의 다섯 단계">
+        <h2>대화의 다섯 단계</h2>
+        <ol>
+          <li><b>맞이하기</b><span>판단 없이 듣는 것에서 시작합니다</span></li>
+          <li><b>탐색하기</b><span>말한 욕구 뒤의 진짜 욕구를 찾습니다</span></li>
+          <li><b>조망하기</b><span>여러 학문의 렌즈로 다시 봅니다</span></li>
+          <li><b>결정 돕기</b><span>확률적 사고로 선택지를 구조화합니다</span></li>
+          <li><b>통합하기</b><span>작고 검증 가능한 다음 행동 하나</span></li>
+        </ol>
+      </nav>
+
+      <div class="side-foot">
+        <button id="reportBtn" class="report-btn" disabled>세션 리포트 만들기</button>
+        <button id="resetBtn" class="reset-btn">새 인터뷰 시작</button>
+        <p class="ethics">인터뷰유는 설득하지 않습니다.<br/>거울이 되어 비출 뿐입니다.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="chat" class="chat" aria-live="polite">
+        <div class="msg assistant intro">
+          <p>안녕하세요, 인터뷰유입니다. 여기는 답을 주는 곳이 아니라, 좋은 질문으로 당신이 스스로를 인터뷰하게 돕는 곳이에요.</p>
+          <p>요즘 머릿속을 가장 많이 차지하고 있는 것은 무엇인가요? 내리기 어려운 결정이든, 풀리지 않는 관계든, 그냥 막연한 마음이든 — 무엇이든 좋습니다.</p>
+        </div>
+      </div>
+
+      <div id="reportView" class="report-view" hidden></div>
+
+      <form id="composer" class="composer">
+        <textarea id="input" rows="1" placeholder="편하게 이야기해 주세요…" autocomplete="off"></textarea>
+        <button type="submit" id="sendBtn" aria-label="보내기">→</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

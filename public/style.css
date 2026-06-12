@@ -1,0 +1,291 @@
+:root {
+  --paper: #f6f3ec;
+  --ink: #2b2723;
+  --ink-soft: #6b6258;
+  --line: #e3dccd;
+  --accent: #1f5c4d;       /* 깊은 청록 — 차분한 숙고의 색 */
+  --accent-soft: #e7efec;
+  --user-bubble: #2b2723;
+  --user-text: #f6f3ec;
+  --card: #fffdf8;
+  --danger: #9c3b2e;
+  font-size: 16px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.65;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  height: 100vh;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+/* ── 사이드바 ───────────────────────────── */
+.side {
+  border-right: 1px solid var(--line);
+  padding: 2.2rem 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  overflow-y: auto;
+}
+
+.brand h1 {
+  font-family: "Nanum Myeongjo", Georgia, serif;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+}
+.brand h1 span { color: var(--accent); }
+.brand .tagline {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.phases h2 {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin-bottom: 0.8rem;
+}
+.phases ol {
+  list-style: none;
+  counter-reset: phase;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.phases li {
+  counter-increment: phase;
+  padding-left: 2rem;
+  position: relative;
+}
+.phases li::before {
+  content: counter(phase);
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.phases b { display: block; font-size: 0.92rem; }
+.phases span { font-size: 0.8rem; color: var(--ink-soft); }
+
+.side-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.report-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-size: 0.92rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+.report-btn:disabled { opacity: 0.35; cursor: default; }
+.reset-btn {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-family: inherit;
+}
+.ethics {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  text-align: center;
+  margin-top: 0.6rem;
+  font-style: italic;
+}
+
+/* ── 채팅 영역 ──────────────────────────── */
+.main {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2.4rem 3rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.msg {
+  max-width: 72%;
+  padding: 0.9rem 1.2rem;
+  border-radius: 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg p + p { margin-top: 0.7em; }
+.msg.user {
+  align-self: flex-end;
+  background: var(--user-bubble);
+  color: var(--user-text);
+  border-bottom-right-radius: 4px;
+}
+.msg.assistant {
+  align-self: flex-start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 4px;
+}
+.msg.error {
+  align-self: center;
+  color: var(--danger);
+  background: none;
+  font-size: 0.85rem;
+}
+.msg.thinking::after {
+  content: "…";
+  animation: pulse 1.2s infinite;
+}
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+/* ── 입력창 ─────────────────────────────── */
+.composer {
+  display: flex;
+  gap: 0.7rem;
+  padding: 1rem 3rem 1.8rem;
+  align-items: flex-end;
+}
+.composer textarea {
+  flex: 1;
+  resize: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 0.85rem 1.1rem;
+  font: inherit;
+  color: var(--ink);
+  max-height: 10rem;
+  outline: none;
+}
+.composer textarea:focus { border-color: var(--accent); }
+.composer button {
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.composer button:disabled { opacity: 0.35; cursor: default; }
+
+/* ── 리포트 ─────────────────────────────── */
+.report-view {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2.4rem 3rem;
+}
+.report-view .back {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--ink-soft);
+  margin-bottom: 1.6rem;
+}
+.report h2 {
+  font-family: "Nanum Myeongjo", Georgia, serif;
+  font-size: 1.5rem;
+  margin-bottom: 1.6rem;
+  line-height: 1.4;
+}
+.report section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.2rem 1.4rem;
+  margin-bottom: 1rem;
+}
+.report h3 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 0.6rem;
+}
+.report .conf {
+  display: inline-block;
+  font-size: 0.72rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 99px;
+  padding: 0.1rem 0.6rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+.report blockquote {
+  border-left: 3px solid var(--line);
+  padding-left: 0.8rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  margin: 0.5rem 0;
+}
+.report ul { padding-left: 1.2rem; }
+.report li { margin-bottom: 0.6rem; }
+.report .mirror {
+  font-style: italic;
+  color: var(--accent);
+  font-size: 0.92rem;
+}
+.report .one-question {
+  font-family: "Nanum Myeongjo", Georgia, serif;
+  font-size: 1.15rem;
+  text-align: center;
+  padding: 1.6rem;
+  color: var(--accent);
+}
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.report th, .report td {
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.report th { color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .chat, .composer, .report-view { padding-left: 1.2rem; padding-right: 1.2rem; }
+  .msg { max-width: 88%; }
+}
