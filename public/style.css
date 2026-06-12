@@ -345,6 +345,66 @@ body {
   cursor: pointer;
 }
 
+/* ── 음성 입력 ──────────────────────────── */
+.mic-btn {
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mic-btn.recording {
+  border-color: var(--danger);
+  color: var(--danger);
+  animation: rec-pulse 1.2s infinite;
+}
+@keyframes rec-pulse {
+  50% { box-shadow: 0 0 0 6px rgba(156, 59, 46, 0.15); }
+}
+
+/* ── 보정 차트 ──────────────────────────── */
+.calib-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+.calib-row { display: flex; flex-direction: column; gap: 0.25rem; }
+.calib-label { font-size: 0.8rem; color: var(--ink-soft); }
+.calib-bars { display: flex; flex-direction: column; gap: 0.2rem; }
+.calib-bar {
+  height: 1.3rem;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  min-width: fit-content;
+  transition: width 0.4s ease;
+}
+.calib-bar.predicted {
+  background: var(--accent-soft);
+  border: 1px dashed var(--accent);
+}
+.calib-bar.actual { background: var(--accent); }
+.calib-val {
+  font-size: 0.7rem;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+.calib-bar.predicted .calib-val { color: var(--accent); }
+.calib-bar.actual .calib-val { color: #fff; }
+
+/* ── 기록 도구 ──────────────────────────── */
+.archive-tools {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 1.2rem;
+}
+.archive-tools .outcome-btn:disabled { opacity: 0.4; cursor: default; }
+
 /* ── 기록 뷰 ────────────────────────────── */
 .archive-entry b { display: block; margin-bottom: 0.4rem; }
 .outcome-row {

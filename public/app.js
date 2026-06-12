@@ -10,12 +10,15 @@ const reportBtn = document.getElementById("reportBtn");
 const archiveBtn = document.getElementById("archiveBtn");
 const resetBtn = document.getElementById("resetBtn");
 const memoryToggle = document.getElementById("memoryToggle");
+const voiceToggle = document.getElementById("voiceToggle");
+const micBtn = document.getElementById("micBtn");
 
 const KEY = {
   session: "interviewyou.session",
   sessionId: "interviewyou.sessionId",
   archive: "interviewyou.archive",
-  memory: "interviewyou.memoryEnabled"
+  memory: "interviewyou.memoryEnabled",
+  voice: "interviewyou.voiceOutput"
 };
 
 let messages = loadJson(KEY.session, []);
@@ -27,8 +30,73 @@ memoryToggle.addEventListener("change", () => {
   localStorage.setItem(KEY.memory, memoryToggle.checked ? "1" : "0");
 });
 
+voiceToggle.checked = localStorage.getItem(KEY.voice) === "1";
+voiceToggle.addEventListener("change", () => {
+  localStorage.setItem(KEY.voice, voiceToggle.checked ? "1" : "0");
+  if (!voiceToggle.checked) window.speechSynthesis?.cancel();
+});
+
+setupSpeechInput();
 renderHistory();
 maybeOfferRetrospective();
+
+/* ── 음성 입력 (Web Speech API — 지원 브라우저에서만 노출) ── */
+function setupSpeechInput() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return; // 미지원 브라우저: 마이크 버튼을 숨긴 채로 둔다
+
+  micBtn.hidden = false;
+  const rec = new SR();
+  rec.lang = "ko-KR";
+  rec.continuous = true;
+  rec.interimResults = true;
+
+  let listening = false;
+  let baseText = ""; // 인식 시작 시점에 입력창에 있던 텍스트
+
+  micBtn.addEventListener("click", () => {
+    if (listening) { rec.stop(); return; }
+    window.speechSynthesis?.cancel();
+    baseText = input.value;
+    try { rec.start(); } catch { /* 이미 시작된 경우 무시 */ }
+  });
+
+  rec.onstart = () => {
+    listening = true;
+    micBtn.classList.add("recording");
+    micBtn.setAttribute("aria-label", "음성 입력 중지");
+  };
+  rec.onend = () => {
+    listening = false;
+    micBtn.classList.remove("recording");
+    micBtn.setAttribute("aria-label", "음성으로 말하기");
+    input.dispatchEvent(new Event("input")); // 높이 재계산
+    input.focus();
+  };
+  rec.onerror = e => {
+    listening = false;
+    micBtn.classList.remove("recording");
+    if (e.error === "not-allowed") addBubble("error", "마이크 권한이 거부되었습니다. 브라우저 설정에서 허용해 주세요.");
+  };
+  rec.onresult = e => {
+    let transcript = "";
+    for (const result of e.results) transcript += result[0].transcript;
+    input.value = (baseText ? baseText + " " : "") + transcript;
+    input.dispatchEvent(new Event("input"));
+  };
+}
+
+/* ── 음성 출력 ──────────────────────────── */
+function speak(text) {
+  if (!voiceToggle.checked || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ko-KR";
+  u.rate = 1.05;
+  const koVoice = window.speechSynthesis.getVoices().find(v => v.lang.startsWith("ko"));
+  if (koVoice) u.voice = koVoice;
+  window.speechSynthesis.speak(u);
+}
 
 /* ── 저장소 ─────────────────────────────── */
 function loadJson(key, fallback) {
@@ -145,6 +213,7 @@ composer.addEventListener("submit", e => {
 });
 
 async function sendMessage(text) {
+  window.speechSynthesis?.cancel();
   document.querySelector(".retro-chip")?.remove();
   messages.push({ role: "user", content: text });
   saveSession();
@@ -193,6 +262,7 @@ async function sendMessage(text) {
     if (acc) {
       messages.push({ role: "assistant", content: acc });
       saveSession();
+      speak(acc);
     } else {
       bubble.remove();
     }
@@ -425,6 +495,17 @@ function showArchive() {
   root.appendChild(el("h2", null, "기록 — 나의 인터뷰 여정"));
 
   const archive = loadArchive();
+
+  // 기기 간 이동 — 계정 없이 파일로 (데이터 소유권은 사용자에게)
+  const tools = el("div", "archive-tools");
+  const exportBtn = el("button", "outcome-btn", "기록 내보내기");
+  exportBtn.disabled = archive.length === 0;
+  exportBtn.addEventListener("click", exportArchive);
+  const importBtn = el("button", "outcome-btn", "기록 가져오기");
+  importBtn.addEventListener("click", importArchive);
+  tools.append(exportBtn, importBtn);
+  root.appendChild(tools);
+
   if (archive.length === 0) {
     root.appendChild(el("p", null, "아직 저장된 세션 리포트가 없습니다. 인터뷰를 마치고 '세션 리포트 만들기'를 누르면 여기에 쌓입니다."));
     archiveViewEl.appendChild(root);
@@ -487,6 +568,55 @@ function setOutcome(id, outcome) {
   showArchive();
 }
 
+/* ── 기록 내보내기/가져오기 ─────────────── */
+function exportArchive() {
+  const payload = {
+    app: "interviewyou",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    archive: loadArchive()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `interviewyou-기록-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importArchive() {
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = "application/json,.json";
+  picker.addEventListener("change", async () => {
+    const file = picker.files?.[0];
+    if (!file) return;
+    try {
+      const payload = JSON.parse(await file.text());
+      if (payload.app !== "interviewyou" || !Array.isArray(payload.archive)) {
+        throw new Error("인터뷰유 기록 파일이 아닙니다.");
+      }
+      const current = loadArchive();
+      const byId = new Map(current.map(a => [a.id, a]));
+      let added = 0, updated = 0;
+      for (const entry of payload.archive) {
+        if (!entry?.id || !entry?.report) continue;
+        const existing = byId.get(entry.id);
+        if (!existing) { byId.set(entry.id, entry); added++; }
+        else if (new Date(entry.date) > new Date(existing.date)) { byId.set(entry.id, entry); updated++; }
+      }
+      const merged = [...byId.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
+      saveArchive(merged);
+      alert(`가져오기 완료 — 새 기록 ${added}건, 갱신 ${updated}건`);
+      showArchive();
+    } catch (err) {
+      alert("가져오기 실패: " + err.message);
+    }
+  });
+  picker.click();
+}
+
+/* ── 보정 ───────────────────────────────── */
 /** 자기예측 vs 실제 실행률 비교 — 과신/과소신 패턴을 보여준다 */
 function calibrationSummary(archive) {
   const resolved = archive.filter(a => a.prediction != null && a.outcome != null);
@@ -503,12 +633,48 @@ function calibrationSummary(archive) {
     [[String(resolved.length), Math.round(avgPredicted) + "%", Math.round(actualRate) + "%",
       (gap > 0 ? "+" : "") + Math.round(gap) + "%p"]]
   ));
+  // 확신도 구간별 적중률 — 기록이 4건 이상이면 곡선의 모양이 보이기 시작한다
+  if (resolved.length >= 4) sec.appendChild(calibrationChart(resolved));
+
   let note;
   if (Math.abs(gap) < 10) note = "예측과 실행이 잘 맞고 있습니다. 보정이 잘 된 상태예요.";
   else if (gap > 0) note = "확신이 실행보다 앞서는 경향(과신)이 보입니다. 다음 예측은 조금 낮춰 잡고, 행동을 더 작게 쪼개 보세요.";
   else note = "스스로를 실제보다 낮게 평가하는 경향(과소신)이 보입니다. 다음 예측은 조금 올려 잡아도 좋겠어요.";
   sec.appendChild(el("p", null, note));
   return sec;
+}
+
+/** 확신도 구간별 '예측 vs 실제' 막대 차트. 완벽한 보정이면 두 막대의 길이가 같다. */
+function calibrationChart(resolved) {
+  const buckets = [
+    { label: "50% 이하", min: 0, max: 50 },
+    { label: "55~70%", min: 55, max: 70 },
+    { label: "75~85%", min: 75, max: 85 },
+    { label: "90% 이상", min: 90, max: 100 }
+  ];
+
+  const chart = el("div", "calib-chart");
+  for (const b of buckets) {
+    const items = resolved.filter(a => a.prediction >= b.min && a.prediction <= b.max);
+    if (items.length === 0) continue;
+    const predicted = items.reduce((s, a) => s + a.prediction, 0) / items.length;
+    const actual = (items.filter(a => a.outcome === "done").length / items.length) * 100;
+
+    const row = el("div", "calib-row");
+    row.appendChild(el("span", "calib-label", `${b.label} (${items.length}건)`));
+
+    const bars = el("div", "calib-bars");
+    const predBar = el("div", "calib-bar predicted");
+    predBar.style.width = Math.max(predicted, 3) + "%";
+    predBar.appendChild(el("span", "calib-val", "예측 " + Math.round(predicted) + "%"));
+    const actBar = el("div", "calib-bar actual");
+    actBar.style.width = Math.max(actual, 3) + "%";
+    actBar.appendChild(el("span", "calib-val", "실제 " + Math.round(actual) + "%"));
+    bars.append(predBar, actBar);
+    row.appendChild(bars);
+    chart.appendChild(row);
+  }
+  return chart;
 }
 
 function makeTable(headers, rows) {
